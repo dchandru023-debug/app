@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Safe Travel App</title>
+    <!-- Icons link -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --green: #27ae60;
+            --red: #e74c3c;
+            --bg: #f4f7f6;
+            --white: #ffffff;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            height: 100vh;
+            overflow: hidden; /* Prevent scrolling body, scroll content instead */
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- HEADER --- */
+        header {
+            background-color: var(--white);
+            padding: 15px 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .app-name {
+            font-weight: 800;
+            font-size: 1.2rem;
+            color: var(--primary);
+        }
+
+        .profile-icon {
+            width: 35px;
+            height: 35px;
+            background: #ddd;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #666;
+        }
+
+        /* --- MAIN CONTENT AREA --- */
+        main {
+            flex: 1;
+            overflow-y: auto;
+            position: relative;
+            padding-bottom: 80px; /* Space for bottom nav */
+        }
+
+        /* Screens */
+        .screen {
+            display: none;
+            padding: 20px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        /* Home Screen Widgets */
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+        }
+
+        h2 { font-size: 1.1rem; color: var(--primary); margin-top: 0; }
+        
+        .status-badge {
+            display: inline-block;
+            background: #e8f8f5;
+            color: var(--green);
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        /* Map Input Styles */
+        .input-group {
+            position: relative;
+            margin-bottom: 15px;
+        }
+        
+        .input-group i {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #999;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 15px 15px 15px 40px;
+            border: 1px solid #eee;
+            border-radius: 10px;
+            background: #f9f9f9;
+            font-size: 1rem;
+        }
+
+        .btn-primary {
+            width: 100%;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-primary:active { transform: scale(0.98); }
+
+        /* Simulated Map */
+        .map-placeholder {
+            width: 100%;
+            height: 300px;
+            background-color: #e5e5f7;
+            background-image: radial-gradient(#444cf7 0.5px, #e5e5f7 0.5px);
+            background-size: 10px 10px;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .route-line {
+            position: absolute;
+            width: 80%;
+            height: 4px;
+            background: var(--green);
+            transform: rotate(-15deg);
+            box-shadow: 0 0 10px var(--green);
+        }
+
+        /* --- SOS FLOATING BUTTON --- */
+        .fab-sos {
+            position: fixed;
+            bottom: 90px;
+            right: 20px;
+            width: 65px;
+            height: 65px;
+            background: var(--red);
+            border-radius: 50%;
+            box-shadow: 0 5px 20px rgba(231, 76, 60, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+            z-index: 100;
+            border: 4px solid white;
+            cursor: pointer;
+            animation: pulse 2s infinite;
+        }
+
+        /* --- BOTTOM NAVIGATION --- */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            background: white;
+            display: flex;
+            justify-content: space-around;
+            padding: 15px 0;
+            border-top: 1px solid #eee;
+            z-index: 90;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #999;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+
+        .nav-item i { font-size: 1.2rem; margin-bottom: 5px; }
+        .nav-item.active { color: var(--primary); font-weight: bold; }
+
+        /* --- MODALS --- */
+        .modal {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.8);
+            z-index: 2000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            width: 100%;
+            max-width: 350px;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="app-name">SafeTravel</div>
+        <div class="profile-icon"><i class="fas fa-user"></i></div>
+    </header>
+
+    <main>
+        <!-- HOME SCREEN -->
+        <div id="screen-home" class="screen active">
+            <div class="card">
+                <h2>Where to?</h2>
+                <div class="input-group">
+                    <i class="fas fa-location-arrow"></i>
+                    <input type="text" value="Current Location" readonly style="color: #666;">
+                </div>
+                <div class="input-group">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Enter destination..." id="dest-input">
+                </div>
+                <!-- Filters -->
+                <div style="display:flex; gap:10px; margin-bottom:15px; overflow-x:auto;">
+                    <div style="background:#f0f0f0; padding:8px 15px; border-radius:20px; font-size:0.8rem; white-space:nowrap;">♿ Wheelchair</div>
+                    <div style="background:#f0f0f0; padding:8px 15px; border-radius:20px; font-size:0.8rem; white-space:nowrap;">💡 Well Lit</div>
+                    <div style="background:#f0f0f0; padding:8px 15px; border-radius:20px; font-size:0.8rem; white-space:nowrap;">👮 Crowded</div>
+                </div>
+                <button class="btn-primary" onclick="findRoute()">Find Safe Route</button>
+            </div>
+
+            <div class="card" id="route-result" style="display:none;">
+                <span class="status-badge">Recommended Route</span>
+                <div class="map-placeholder">
+                    <div class="route-line"></div>
+                    <div style="position: absolute; background:white; padding:5px 10px; border-radius:10px; box-shadow:0 2px 5px rgba(0,0,0,0.2);">
+                        <strong>98% Safety Score</strong><br>
+                        <small>Verified lighting</small>
+                    </div>
+                </div>
+                <div style="margin-top:15px; display:flex; justify-content:space-between;">
+                    <div><strong>12 min</strong> <small>(Walking)</small></div>
+                    <div style="color:var(--green)">Safe Corridor</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CONTACTS SCREEN -->
+        <div id="screen-contacts" class="screen">
+            <div class="card">
+                <h2>Trusted Contacts</h2>
+                <p style="font-size:0.9rem; color:#666; margin-bottom:20px;">These people will be notified when you press SOS.</p>
+                
+                <div style="display:flex; align-items:center; margin-bottom:15px; padding-bottom:15px; border-bottom:1px solid #eee;">
+                    <div class="profile-icon" style="background:#ffecd1; color:#d35400;">M</div>
+                    <div style="margin-left:15px;">
+                        <strong>Mom</strong><br>
+                        <small>+1 234 567 890</small>
+                    </div>
+                </div>
+                <div style="display:flex; align-items:center; margin-bottom:15px;">
+                    <div class="profile-icon" style="background:#d1f2eb; color:#16a085;">H</div>
+                    <div style="margin-left:15px;">
+                        <strong>Husband</strong><br>
+                        <small>+1 987 654 321</small>
+                    </div>
+                </div>
+                <button class="btn-primary" style="background:none; border:2px dashed #ccc; color:#666;">+ Add Contact</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- SOS BUTTON (FLOATING) -->
+    <div class="fab-sos" onclick="triggerSOS()">
+        <i class="fas fa-exclamation-triangle"></i>
+    </div>
+
+    <!-- SOS MODAL -->
+    <div class="modal" id="sos-modal">
+        <div class="modal-content">
+            <i class="fas fa-bell" style="font-size:3rem; color:var(--red); margin-bottom:20px; animation:shake 0.5s infinite;"></i>
+            <h2 style="color:var(--red); font-size:1.5rem;">EMERGENCY ALERT</h2>
+            <p>Sending your live location to <strong>Mom</strong> and <strong>Husband</strong>...</p>
+            <p style="font-size:0.8rem; color:#666;">Also alerting nearby police stations.</p>
+            <br>
+            <button class="btn-primary" style="background:#999;" onclick="closeSOS()">I'm Safe (Cancel)</button>
+        </div>
+    </div>
+
+    <!-- BOTTOM NAV -->
+    <nav class="bottom-nav">
+        <div class="nav-item active" onclick="switchTab('home', this)">
+            <i class="fas fa-map-marked-alt"></i>
+            <span>Route</span>
+        </div>
+        <div class="nav-item" onclick="switchTab('contacts', this)">
+            <i class="fas fa-user-friends"></i>
+            <span>Contacts</span>
+        </div>
+        <div class="nav-item">
+            <i class="fas fa-cog"></i>
+            <span>Settings</span>
+        </div>
+    </nav>
+
+    <script>
+        function switchTab(screenId, navElement) {
+            // Hide all screens
+            document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+            // Show target screen
+            document.getElementById('screen-' + screenId).classList.add('active');
+            
+            // Update Nav Icons
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            if(navElement) navElement.classList.add('active');
+        }
+
+        function findRoute() {
+            const btn = document.querySelector('.btn-primary');
+            const result = document.getElementById('route-result');
+            const input = document.getElementById('dest-input');
+
+            if(input.value === "") {
+                alert("Please enter a destination");
+                return;
+            }
+
+            // Simulate Loading
+            btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Analyzing Safety Data...';
+            
+            setTimeout(() => {
+                btn.innerHTML = 'Find Safe Route';
+                btn.style.display = 'none'; // Hide button to show result
+                result.style.display = 'block';
+            }, 1500);
+        }
+
+        function triggerSOS() {
+            const modal = document.getElementById('sos-modal');
+            modal.style.display = 'flex';
+            
+            // If on a real phone, this could vibrate
+            if (navigator.vibrate) {
+                navigator.vibrate([500, 200, 500]);
+            }
+        }
+
+        function closeSOS() {
+            document.getElementById('sos-modal').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
